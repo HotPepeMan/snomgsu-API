@@ -781,30 +781,77 @@
     </div>
 
     <!-- ЭКРАН РЕГИСТРАЦИИ + ПРИГЛАШЕНИЕ ВСТУПИТЬ В СНО -->
+<!-- ЭКРАН РЕГИСТРАЦИИ (2 ШАГА) -->
     <div id="registration-view" class="card intro-zoom-item" style="display: none; text-align: center; margin-top: 12px; max-width: 480px; margin-left: auto; margin-right: auto;">
-      <div class="mono-label">IDENTIFICATION // REQUIRED</div>
-      <h3 class="ndot-title" style="margin: 8px 0 12px 0; font-size: 20px;">ПРИВЯЗКА ПРОФИЛЯ СНО</h3>
-      <p style="font-size: 13px; color: var(--text-muted); margin: 0 0 16px 0; line-height: 1.45;">
-        Если вы уже состоите в СНО НИУ МГСУ, введите своё ФИО для активации личного кабинета:
-      </p>
-      <form onsubmit="registerUser(event)" style="text-align: left;">
-        <label class="mono-label">ВАШЕ ПОЛНОЕ ФИО</label>
-        <input type="text" id="name-input" placeholder="Иванов Иван Иванович" required>
-        <label style="display: flex; align-items: flex-start; gap: 10px; font-size: 12px; color: var(--text-muted); margin-top: 16px; cursor: pointer;">
-          <input type="checkbox" required style="width: 18px; height: 18px; margin: 0; accent-color: var(--sno-ice);">
-          Я даю согласие на обработку моих персональных данных
-        </label>
-        <button type="submit" class="btn-primary" id="reg-btn" style="margin-top: 18px;">Активировать профиль</button>
-      </form>
-
-      <div id="join-sno-offer-box" style="margin-top: 20px; padding-top: 18px; border-top: 1px dashed var(--border-dot); text-align: left;">
-        <div class="mono-label" style="color: var(--sno-ice);" id="join-sno-status-label">NEW MEMBER // INVITATION</div>
-        <div class="ndot-title" style="font-size: 15px; margin: 6px 0 8px 0;" id="join-sno-title">ЕЩЁ НЕ В СНО НИУ МГСУ?</div>
-        <p style="font-size: 13px; color: var(--text-muted); margin: 0 0 12px 0; line-height: 1.45;" id="join-sno-desc">
-          Вас пока нет в базе данных активистов? Мы будем рады видеть вас в нашей команде! Заполните анкету на вступление:
+      
+      <!-- ШАГ 1: Проверка ФИО -->
+      <div id="reg-step-1">
+        <div class="mono-label">IDENTIFICATION // STEP 01</div>
+        <h3 class="ndot-title" style="margin: 8px 0 12px 0; font-size: 20px;">ПРИВЯЗКА ПРОФИЛЯ СНО</h3>
+        <p style="font-size: 13px; color: var(--text-muted); margin: 0 0 16px 0; line-height: 1.45;">
+          Введите своё полное ФИО для проверки наличия в базе данных СНО НИУ МГСУ:
         </p>
-        <button type="button" class="btn-outline" style="border-color: var(--sno-ice);" onclick="openJoinSnoForm()">
-          📝 Анкета для вступления в СНО
+        <form onsubmit="checkUserFio(event)" style="text-align: left;">
+          <label class="mono-label">ВАШЕ ПОЛНОЕ ФИО *</label>
+          <input type="text" id="name-input" placeholder="Иванов Иван Иванович" required>
+          <label style="display: flex; align-items: flex-start; gap: 10px; font-size: 12px; color: var(--text-muted); margin-top: 16px; cursor: pointer;">
+            <input type="checkbox" required style="width: 18px; height: 18px; margin: 0; accent-color: var(--sno-ice);">
+            Я даю согласие на обработку моих персональных данных
+          </label>
+          <button type="submit" class="btn-primary" id="check-fio-btn" style="margin-top: 18px;">Продолжить</button>
+        </form>
+      </div>
+
+      <!-- ШАГ 2: Группа и обязательный дополнительный контакт -->
+      <div id="reg-step-2" style="display: none; text-align: left;">
+        <div class="mono-label" style="color: var(--success);">IDENTIFICATION // FOUND</div>
+        <h3 class="ndot-title" style="margin: 8px 0 6px 0; font-size: 18px;">УТОЧНЕНИЕ ДАННЫХ</h3>
+        <p style="font-size: 13px; color: var(--text-muted); margin: 0 0 16px 0; line-height: 1.4;">
+          Вы найдены в базе! Укажите вашу учебную группу и <strong>хотя бы один</strong> дополнительный контакт для связи:
+        </p>
+
+        <form onsubmit="completeRegistration(event)">
+          <label class="mono-label">ИНСТИТУТ / ГРУППА *</label>
+          <input type="text" id="reg-group-input" placeholder="Например: ИПГС 4-15" required>
+
+          <div style="margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--border-dot);">
+            <div class="mono-label" style="color: var(--sno-ice); margin-bottom: 8px;">ДОПОЛНИТЕЛЬНЫЙ КОНТАКТ (ЗАПОЛНИТЕ ХОТЯ БЫ ОДНО ПОЛЕ)</div>
+
+            <label class="mono-label">ТЕЛЕФОН</label>
+            <input type="tel" id="reg-phone-input" placeholder="+7 (999) 000-00-00" style="margin-bottom: 10px;">
+
+            <label class="mono-label">ПОЧТА (EMAIL)</label>
+            <input type="email" id="reg-email-input" placeholder="example@mail.ru" style="margin-bottom: 10px;">
+
+            <label class="mono-label">ИНОЕ (ВК, ДРУГИЕ СОЦСЕТИ)</label>
+            <input type="text" id="reg-other-input" placeholder="https://vk.com/... или иной контакт">
+          </div>
+
+          <div id="reg-contact-error" class="mono-label" style="display: none; color: var(--danger); margin-top: 10px; line-height: 1.4;">
+            ⚠ ЗАПОЛНИТЕ ХОТЯ БЫ ОДНО ПОЛЕ КОНТАКТА (ТЕЛЕФОН, ПОЧТА ИЛИ ИНОЕ)
+          </div>
+
+          <div style="display: flex; gap: 8px; margin-top: 18px;">
+            <button type="button" class="btn-outline" style="flex: 1;" onclick="backToRegStep1()">⬅ Назад</button>
+            <button type="submit" class="btn-primary" id="reg-finish-btn" style="margin-top: 0; flex: 2;">Активировать профиль</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ВСПЛЫВАЮЩЕЕ ОКНО: ПОЛЬЗОВАТЕЛЬ НЕ НАЙДЕН В БАЗЕ -->
+    <div id="not-found-modal" class="modal-overlay" onclick="closeNotFoundModal()">
+      <div class="modal-content" onclick="event.stopPropagation()" style="text-align: center; border-color: var(--danger);">
+        <div class="mono-label" style="color: var(--danger);">SYSTEM ALERT // NOT FOUND</div>
+        <h3 class="ndot-title" style="margin: 10px 0 12px 0; font-size: 18px;">ВАС НЕТ В БАЗЕ ДАННЫХ</h3>
+        <p style="font-size: 13.5px; color: var(--text-muted); line-height: 1.5; margin: 0 0 18px 0;">
+          Введённое ФИО не найдено в списке участников СНО НИУ МГСУ. Пожалуйста, напишите об этом администратору, чтобы вас добавили в базу или проверили данные.
+        </p>
+        <button type="button" class="btn-primary" onclick="contactSupport()" style="margin-top: 0;">
+          💬 Написать админу в Telegram
+        </button>
+        <button type="button" class="btn-outline" onclick="closeNotFoundModal()" style="margin-top: 10px;">
+          Закрыть
         </button>
       </div>
     </div>
@@ -2669,31 +2716,97 @@
       }
     }
 
-    async function registerUser(event) {
+    let verifiedFullName = "";
+
+    function closeNotFoundModal() {
+      document.getElementById('not-found-modal').style.display = 'none';
+    }
+
+    function backToRegStep1() {
+      document.getElementById('reg-step-2').style.display = 'none';
+      document.getElementById('reg-step-1').style.display = 'block';
+      document.getElementById('reg-contact-error').style.display = 'none';
+    }
+
+    // Шаг 1: Проверка ФИО в базе
+    async function checkUserFio(event) {
       event.preventDefault();
-      const nameInput = document.getElementById('name-input').value;
-      const btn = document.getElementById('reg-btn');
-      btn.innerText = "ПРОВЕРКА В БАЗЕ..."; btn.disabled = true;
+      const nameInput = document.getElementById('name-input').value.trim();
+      const btn = document.getElementById('check-fio-btn');
+      btn.innerText = "ПРОВЕРКА В БАЗЕ...";
+      btn.disabled = true;
+
       try {
-        const response = await fetch(`${APPS_SCRIPT_URL}?action=register&userId=${tg.initDataUnsafe?.user?.id}&fullName=${encodeURIComponent(nameInput)}`);
+        const response = await fetch(`${APPS_SCRIPT_URL}?action=check_fio&fullName=${encodeURIComponent(nameInput)}`);
+        const result = await response.json();
+
+        if (result.status === "found") {
+          verifiedFullName = nameInput;
+          // Подставляем уже имеющиеся данные из таблицы, если они есть
+          document.getElementById('reg-group-input').value = result.group || "";
+          document.getElementById('reg-phone-input').value = result.phone || "";
+          document.getElementById('reg-email-input').value = result.email || "";
+          document.getElementById('reg-other-input').value = result.other || "";
+          document.getElementById('reg-contact-error').style.display = 'none';
+
+          document.getElementById('reg-step-1').style.display = 'none';
+          document.getElementById('reg-step-2').style.display = 'block';
+        } else {
+          // Если человека нет в базе — показываем всплывающее окно с кнопкой связи с админом
+          document.getElementById('not-found-modal').style.display = 'flex';
+        }
+      } catch (e) {
+        alert("Ошибка соединения с сервером");
+      } finally {
+        btn.innerText = "Продолжить";
+        btn.disabled = false;
+      }
+    }
+
+    // Шаг 2: Проверка наличия хотя бы одного контакта и сохранение
+    async function completeRegistration(event) {
+      event.preventDefault();
+      const groupVal = document.getElementById('reg-group-input').value.trim();
+      const phoneVal = document.getElementById('reg-phone-input').value.trim();
+      const emailVal = document.getElementById('reg-email-input').value.trim();
+      const otherVal = document.getElementById('reg-other-input').value.trim();
+      const errorEl = document.getElementById('reg-contact-error');
+
+      // Обязательная проверка: заполнено хотя бы одно из трёх полей контакта
+      if (!phoneVal && !emailVal && !otherVal) {
+        errorEl.style.display = 'block';
+        return;
+      }
+      errorEl.style.display = 'none';
+
+      const btn = document.getElementById('reg-finish-btn');
+      btn.innerText = "СОХРАНЕНИЕ...";
+      btn.disabled = true;
+
+      const userId = tg.initDataUnsafe?.user?.id || "";
+      const username = tg.initDataUnsafe?.user?.username ? ("@" + tg.initDataUnsafe.user.username) : "";
+
+      const url = `${APPS_SCRIPT_URL}?action=register`
+        + `&userId=${encodeURIComponent(userId)}`
+        + `&fullName=${encodeURIComponent(verifiedFullName)}`
+        + `&telegram=${encodeURIComponent(username)}`
+        + `&group=${encodeURIComponent(groupVal)}`
+        + `&phone=${encodeURIComponent(phoneVal)}`
+        + `&email=${encodeURIComponent(emailVal)}`
+        + `&other=${encodeURIComponent(otherVal)}`;
+
+      try {
+        const response = await fetch(url);
         const result = await response.json();
         if (result.status === "success") {
           location.reload();
         } else {
-          btn.innerText = "Попробовать снова";
+          document.getElementById('not-found-modal').style.display = 'flex';
+          btn.innerText = "Активировать профиль";
           btn.disabled = false;
-          const offerBox = document.getElementById('join-sno-offer-box');
-          document.getElementById('join-sno-status-label').innerText = "NOT FOUND // ПРИГЛАШЕНИЕ В СНО";
-          document.getElementById('join-sno-status-label').style.color = "var(--danger)";
-          document.getElementById('join-sno-title').innerText = "ВАШЕ ФИО НЕ НАЙДЕНО В БАЗЕ СНО";
-          document.getElementById('join-sno-desc').innerText = "Похоже, вы ещё не числитесь в списке участников СНО НИУ МГСУ. Хотите вступить к нам? Заполните анкету по кнопке ниже:";
-          offerBox.style.background = "rgba(255, 82, 82, 0.08)";
-          offerBox.style.padding = "16px";
-          offerBox.style.borderRadius = "16px";
-          offerBox.style.border = "1px solid var(--danger)";
         }
       } catch (e) {
-        alert("Ошибка сети");
+        alert("Ошибка сети при сохранении");
         btn.innerText = "Активировать профиль";
         btn.disabled = false;
       }
