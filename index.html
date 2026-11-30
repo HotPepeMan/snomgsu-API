@@ -85,7 +85,7 @@
       object-position: center;
       display: block;
       border: none;
-     }
+    }
     
     /* Анимация появления интерфейса (каскадный zoom из космоса за 1 секунду) */
     @keyframes cosmicIntroZoom {
@@ -396,19 +396,6 @@
     /* ============================================================== */
     /* ЕДИНЫЙ РАЗМЕР МЕДИА И КЛИКАБЕЛЬНОЕ ПРЕВЬЮ ВИДЕО (190PX)        */
     /* ============================================================== */
-    .nothing-img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      object-position: center;
-      filter: contrast(1.08) saturate(0.88);
-      display: block;
-      border: none;
-      background-color: var(--sno-navy-dark);
-      background-image: radial-gradient(rgba(223, 240, 255, 0.14) 1px, transparent 1px);
-      background-size: 10px 10px;
-    }
-
     .video-preview-wrapper {
       width: 100%;
       height: 100%;
@@ -799,8 +786,7 @@
       <span>SNO // SYSTEM LOADING</span><span class="loading-dots"></span>
     </div>
 
-    <!-- ЭКРАН РЕГИСТРАЦИИ + ПРИГЛАШЕНИЕ ВСТУПИТЬ В СНО -->
-<!-- ЭКРАН РЕГИСТРАЦИИ (2 ШАГА) -->
+    <!-- ЭКРАН РЕГИСТРАЦИИ (2 ШАГА) -->
     <div id="registration-view" class="card intro-zoom-item" style="display: none; text-align: center; margin-top: 12px; max-width: 480px; margin-left: auto; margin-right: auto;">
       
       <!-- ШАГ 1: Проверка ФИО -->
@@ -1329,7 +1315,14 @@
     const LOCAL_NEWS_KEY = "sno_mgsu_saved_announcements_v5";
     const LOCAL_DELETED_KEY = "sno_mgsu_deleted_announcements_v5";
     const ANN_PREFIX = "[ANNOUNCEMENT]::";
-    const tg = window.Telegram.WebApp;
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : {
+      initDataUnsafe: {},
+      ready: () => {},
+      expand: () => {},
+      showAlert: (msg) => alert(msg),
+      showConfirm: (msg, cb) => cb(confirm(msg)),
+      openLink: (url) => window.open(url, '_blank')
+    };
 
     const NOTHING_DEFAULT_IMAGE = "data:image/svg+xml;utf8," + encodeURIComponent(`
       <svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
@@ -1359,7 +1352,7 @@
     forceFullscreen();
 
     function openJoinSnoForm() {
-      window.Telegram.WebApp.openLink(SNO_JOIN_FORM_URL);
+      tg.openLink(SNO_JOIN_FORM_URL);
     }
 
     let currentUserGlobalName = ""; 
@@ -1449,37 +1442,31 @@
     }
 
     function buildMediaFrameHtml(mediaUrl, fallbackClickUrl) {
-        const cleanUrl = (mediaUrl && String(mediaUrl).trim() !== "" && !String(mediaUrl).includes("unsplash.com"))
-          ? String(mediaUrl).trim()
-          : "";
-        const videoPreview = parseMediaPreviewInfo(cleanUrl);
-        if (videoPreview) {
-          const clickLink = videoPreview.targetUrl || fallbackClickUrl || cleanUrl;
-          return `
-            <div class="video-preview-wrapper" onclick="event.stopPropagation(); window.Telegram.WebApp.openLink('${clickLink}')">
-              <div class="media-blur-bg" style="background-image: url('${videoPreview.thumbUrl}')"></div>
-              <img src="${videoPreview.thumbUrl}" class="nothing-img" onerror="this.src=NOTHING_DEFAULT_IMAGE">
-              <div class="video-play-overlay" style="z-index: 2;">
-                <div class="video-play-circle">▶</div>
-                <span class="video-platform-tag">${videoPreview.platform}</span>
-              </div>
-            </div>
-          `;
-        }
-        const finalImg = cleanUrl || NOTHING_DEFAULT_IMAGE;
-        const clickAttr = (fallbackClickUrl && fallbackClickUrl.startsWith("http"))
-          ? `style="cursor: pointer;" onclick="event.stopPropagation(); window.Telegram.WebApp.openLink('${fallbackClickUrl}')"`
-          : "";
+      const cleanUrl = (mediaUrl && String(mediaUrl).trim() !== "" && !String(mediaUrl).includes("unsplash.com"))
+        ? String(mediaUrl).trim()
+        : "";
+      const videoPreview = parseMediaPreviewInfo(cleanUrl);
+      if (videoPreview) {
+        const clickLink = videoPreview.targetUrl || fallbackClickUrl || cleanUrl;
         return `
-          <div class="media-blur-bg" style="background-image: url('${finalImg}')"></div>
-          <img src="${finalImg}" class="nothing-img" ${clickAttr} onerror="this.src=NOTHING_DEFAULT_IMAGE">
+          <div class="video-preview-wrapper" onclick="event.stopPropagation(); tg.openLink('${clickLink}')">
+            <div class="media-blur-bg" style="background-image: url('${videoPreview.thumbUrl}')"></div>
+            <img src="${videoPreview.thumbUrl}" class="nothing-img" onerror="this.src=NOTHING_DEFAULT_IMAGE">
+            <div class="video-play-overlay" style="z-index: 2;">
+              <div class="video-play-circle">▶</div>
+              <span class="video-platform-tag">${videoPreview.platform}</span>
+            </div>
+          </div>
         `;
       }
       const finalImg = cleanUrl || NOTHING_DEFAULT_IMAGE;
-      if (fallbackClickUrl && fallbackClickUrl.startsWith("http")) {
-        return `<img src="${finalImg}" class="nothing-img" style="cursor: pointer;" onclick="event.stopPropagation(); window.Telegram.WebApp.openLink('${fallbackClickUrl}')" onerror="this.src=NOTHING_DEFAULT_IMAGE">`;
-      }
-      return `<img src="${finalImg}" class="nothing-img" onerror="this.src=NOTHING_DEFAULT_IMAGE">`;
+      const clickAttr = (fallbackClickUrl && fallbackClickUrl.startsWith("http"))
+        ? `style="cursor: pointer;" onclick="event.stopPropagation(); tg.openLink('${fallbackClickUrl}')"`
+        : "";
+      return `
+        <div class="media-blur-bg" style="background-image: url('${finalImg}')"></div>
+        <img src="${finalImg}" class="nothing-img" ${clickAttr} onerror="this.src=NOTHING_DEFAULT_IMAGE">
+      `;
     }
 
     function getLocalAnnouncements() {
@@ -1512,16 +1499,31 @@
 
     function loadCloudStorageAnnouncements() {
       return new Promise((resolve) => {
+        let settled = false;
+        const done = (val) => {
+          if (!settled) {
+            settled = true;
+            resolve(val || []);
+          }
+        };
+        const timer = setTimeout(() => done([]), 600);
         try {
           if (tg.CloudStorage && typeof tg.CloudStorage.getItem === "function") {
             tg.CloudStorage.getItem("sno_cloud_news_v5", (err, val) => {
+              clearTimeout(timer);
               if (!err && val) {
-                try { resolve(JSON.parse(val)); return; } catch (e) {}
+                try { done(JSON.parse(val)); return; } catch (e) {}
               }
-              resolve([]);
+              done([]);
             });
-          } else { resolve([]); }
-        } catch (e) { resolve([]); }
+          } else {
+            clearTimeout(timer);
+            done([]);
+          }
+        } catch (e) {
+          clearTimeout(timer);
+          done([]);
+        }
       });
     }
 
@@ -1749,7 +1751,7 @@
     function contactSupport() {
       const ruslan = globalParticipantsData.find(p => String(p.user_id) === "1486703011" || String(p['ФИО'] || "").toLowerCase().includes("вахитов"));
       const username = (ruslan && ruslan.telegram_raw) ? String(ruslan.telegram_raw).replace('@', '').trim() : 'Hona1i';
-      window.Telegram.WebApp.openLink(`https://t.me/${username}`);
+      tg.openLink(`https://t.me/${username}`);
     }
 
     function fitAnnouncementText() {
@@ -1836,7 +1838,7 @@
       const safeText = formatTextWithTgEmojis(rawTextTrimmed);
       
       const linkBtn = (item.link && item.link.startsWith('http'))
-        ? `<button class="btn-primary" style="margin-top: 10px; padding: 10px 14px;" onclick="window.Telegram.WebApp.openLink('${item.link}')">🔗 ${item.btnText || 'Перейти по ссылке'}</button>`
+        ? `<button class="btn-primary" style="margin-top: 10px; padding: 10px 14px;" onclick="tg.openLink('${item.link}')">🔗 ${item.btnText || 'Перейти по ссылке'}</button>`
         : '';
 
       const adminActionsHtml = canCreateGlobal ? `
@@ -2288,7 +2290,7 @@
       const tgBtn = document.getElementById('um-tg-btn');
       if (u.telegram_raw && (isCoauthor || isManagerGlobal)) { 
         tgBtn.style.display = 'block'; 
-        tgBtn.onclick = () => window.Telegram.WebApp.openLink(`https://t.me/${String(u.telegram_raw).replace('@','')}`); 
+        tgBtn.onclick = () => tg.openLink(`https://t.me/${String(u.telegram_raw).replace('@','')}`); 
       } else { tgBtn.style.display = 'none'; }
       
       document.getElementById('user-modal').style.display = 'flex';
@@ -2539,7 +2541,7 @@
         if (regType === 'no' || regType === 'нет') {
           btnHtml = `<div class="mono-label" style="text-align: center; margin-top: 8px;">РЕГИСТРАЦИЯ НЕ ТРЕБУЕТСЯ</div>`;
         } else if (regType.startsWith('http')) {
-          btnHtml = `<button class="btn-primary" onclick="event.stopPropagation(); window.Telegram.WebApp.openLink('${ev.regType}')" style="margin-top: 0;">Внешняя регистрация ➔</button>`;
+          btnHtml = `<button class="btn-primary" onclick="event.stopPropagation(); tg.openLink('${ev.regType}')" style="margin-top: 0;">Внешняя регистрация ➔</button>`;
         } else {
           if (isJoined) {
             btnHtml = `<button class="btn-primary" style="background: var(--success); color: #000; margin-top: 0; pointer-events: none;">✅ Вы записаны</button>
@@ -2771,7 +2773,6 @@
 
         if (result.status === "found") {
           verifiedFullName = nameInput;
-          // Подставляем уже имеющиеся данные из таблицы, если они есть
           document.getElementById('reg-group-input').value = result.group || "";
           document.getElementById('reg-phone-input').value = result.phone || "";
           document.getElementById('reg-email-input').value = result.email || "";
@@ -2781,7 +2782,6 @@
           document.getElementById('reg-step-1').style.display = 'none';
           document.getElementById('reg-step-2').style.display = 'block';
         } else {
-          // Если человека нет в базе — показываем всплывающее окно с кнопкой связи с админом
           document.getElementById('not-found-modal').style.display = 'flex';
         }
       } catch (e) {
@@ -2801,7 +2801,6 @@
       const otherVal = document.getElementById('reg-other-input').value.trim();
       const errorEl = document.getElementById('reg-contact-error');
 
-      // Обязательная проверка: заполнено хотя бы одно из трёх полей контакта
       if (!phoneVal && !emailVal && !otherVal) {
         errorEl.style.display = 'block';
         return;
@@ -2841,7 +2840,11 @@
       }
     }
 
-    document.addEventListener('DOMContentLoaded', loadProfile);
+    if (document.readyState === "loading") {
+      document.addEventListener('DOMContentLoaded', loadProfile);
+    } else {
+      loadProfile();
+    }
   </script>
 </body>
 </html>
