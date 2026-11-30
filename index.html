@@ -68,6 +68,25 @@
       font-family: var(--font-sans);
     }
 
+    .media-blur-bg {
+      position: absolute;
+      inset: -12px;
+      background-size: cover;
+      background-position: center;
+      filter: blur(14px) brightness(0.45);
+      z-index: 0;
+    }
+    .nothing-img {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+      display: block;
+      border: none;
+     }
+    
     /* Анимация появления интерфейса (каскадный zoom из космоса за 1 секунду) */
     @keyframes cosmicIntroZoom {
       0% {
@@ -380,7 +399,7 @@
     .nothing-img {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
       object-position: center;
       filter: contrast(1.08) saturate(0.88);
       display: block;
@@ -1430,20 +1449,30 @@
     }
 
     function buildMediaFrameHtml(mediaUrl, fallbackClickUrl) {
-      const cleanUrl = (mediaUrl && String(mediaUrl).trim() !== "" && !String(mediaUrl).includes("unsplash.com"))
-        ? String(mediaUrl).trim()
-        : "";
-      const videoPreview = parseMediaPreviewInfo(cleanUrl);
-      if (videoPreview) {
-        const clickLink = videoPreview.targetUrl || fallbackClickUrl || cleanUrl;
-        return `
-          <div class="video-preview-wrapper" onclick="event.stopPropagation(); window.Telegram.WebApp.openLink('${clickLink}')">
-            <img src="${videoPreview.thumbUrl}" class="nothing-img" onerror="this.src=NOTHING_DEFAULT_IMAGE">
-            <div class="video-play-overlay">
-              <div class="video-play-circle">▶</div>
-              <span class="video-platform-tag">${videoPreview.platform}</span>
+        const cleanUrl = (mediaUrl && String(mediaUrl).trim() !== "" && !String(mediaUrl).includes("unsplash.com"))
+          ? String(mediaUrl).trim()
+          : "";
+        const videoPreview = parseMediaPreviewInfo(cleanUrl);
+        if (videoPreview) {
+          const clickLink = videoPreview.targetUrl || fallbackClickUrl || cleanUrl;
+          return `
+            <div class="video-preview-wrapper" onclick="event.stopPropagation(); window.Telegram.WebApp.openLink('${clickLink}')">
+              <div class="media-blur-bg" style="background-image: url('${videoPreview.thumbUrl}')"></div>
+              <img src="${videoPreview.thumbUrl}" class="nothing-img" onerror="this.src=NOTHING_DEFAULT_IMAGE">
+              <div class="video-play-overlay" style="z-index: 2;">
+                <div class="video-play-circle">▶</div>
+                <span class="video-platform-tag">${videoPreview.platform}</span>
+              </div>
             </div>
-          </div>
+          `;
+        }
+        const finalImg = cleanUrl || NOTHING_DEFAULT_IMAGE;
+        const clickAttr = (fallbackClickUrl && fallbackClickUrl.startsWith("http"))
+          ? `style="cursor: pointer;" onclick="event.stopPropagation(); window.Telegram.WebApp.openLink('${fallbackClickUrl}')"`
+          : "";
+        return `
+          <div class="media-blur-bg" style="background-image: url('${finalImg}')"></div>
+          <img src="${finalImg}" class="nothing-img" ${clickAttr} onerror="this.src=NOTHING_DEFAULT_IMAGE">
         `;
       }
       const finalImg = cleanUrl || NOTHING_DEFAULT_IMAGE;
