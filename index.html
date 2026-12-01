@@ -86,7 +86,7 @@
       display: block;
       border: none;
     }
-    
+
     /* Анимация появления интерфейса (каскадный zoom из космоса за 1 секунду) */
     @keyframes cosmicIntroZoom {
       0% {
@@ -1311,7 +1311,6 @@
 
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwhcJfMMlv2ZKcgJ1UKICfXsBlDt5cP2DazV3pW1fcqukOdNDJpeEBNfJescD9wKEzUFg/exec";
-    const SNO_JOIN_FORM_URL = "https://forms.yandex.ru/u/6a82ad2c49af47f4fb6ba82d";
     const LOCAL_NEWS_KEY = "sno_mgsu_saved_announcements_v5";
     const LOCAL_DELETED_KEY = "sno_mgsu_deleted_announcements_v5";
     const ANN_PREFIX = "[ANNOUNCEMENT]::";
@@ -1350,10 +1349,6 @@
     }
     tg.ready();
     forceFullscreen();
-
-    function openJoinSnoForm() {
-      tg.openLink(SNO_JOIN_FORM_URL);
-    }
 
     let currentUserGlobalName = ""; 
     let currentUserProfile = null;
@@ -2759,7 +2754,34 @@
       document.getElementById('reg-contact-error').style.display = 'none';
     }
 
-    // Шаг 1: Проверка ФИО в базе
+    // Нормализация ФИО: приводим к нижнему регистру, заменяем "ё" на "е", убираем лишние пробелы
+    function normalizeFioWords(str) {
+      return String(str || "")
+        .toLowerCase()
+        .replace(/ё/g, "е")
+        .replace(/\s+/g, " ")
+        .trim()
+        .split(" ")
+        .filter(Boolean);
+    }
+
+    function findParticipantByFio(inputName) {
+      const inputWords = normalizeFioWords(inputName);
+      if (inputWords.length < 2) return null;
+      const inputSorted = [...inputWords].sort().join(" ");
+
+      return globalParticipantsData.find(p => {
+        const dbWords = normalizeFioWords(p['ФИО']);
+        if (dbWords.length === 0) return false;
+        if ([...dbWords].sort().join(" ") === inputSorted) return true;
+        if (inputWords.length === 2 && dbWords.length >= 2) {
+          return inputWords.every(w => dbWords.includes(w));
+        }
+        return false;
+      }) || null;
+    }
+
+    // Шаг 1: Проверка ФИО по загруженной базе данных СНО
     async function checkUserFio(event) {
       event.preventDefault();
       const nameInput = document.getElementById('name-input').value.trim();
@@ -2768,15 +2790,20 @@
       btn.disabled = true;
 
       try {
-        const response = await fetch(`${APPS_SCRIPT_URL}?action=check_fio&fullName=${encodeURIComponent(nameInput)}`);
-        const result = await response.json();
+        if (!globalParticipantsData || globalParticipantsData.length === 0) {
+          const response = await fetch(`${APPS_SCRIPT_URL}?t=${Date.now()}`);
+          const data = await response.json();
+          globalParticipantsData = data.participants || [];
+        }
 
-        if (result.status === "found") {
-          verifiedFullName = nameInput;
-          document.getElementById('reg-group-input').value = result.group || "";
-          document.getElementById('reg-phone-input').value = result.phone || "";
-          document.getElementById('reg-email-input').value = result.email || "";
-          document.getElementById('reg-other-input').value = result.other || "";
+        const matchedUser = findParticipantByFio(nameInput);
+
+        if (matchedUser) {
+          verifiedFullName = String(matchedUser['ФИО']).trim();
+          document.getElementById('reg-group-input').value = matchedUser['Институт/Группа'] || "";
+          document.getElementById('reg-phone-input').value = matchedUser['Телефон'] || "";
+          document.getElementById('reg-email-input').value = matchedUser['Почта'] || "";
+          document.getElementById('reg-other-input').value = matchedUser['Другие соцсети'] || "";
           document.getElementById('reg-contact-error').style.display = 'none';
 
           document.getElementById('reg-step-1').style.display = 'none';
@@ -2785,7 +2812,7 @@
           document.getElementById('not-found-modal').style.display = 'flex';
         }
       } catch (e) {
-        alert("Ошибка соединения с сервером");
+        alert("Ошибка соединения с базой данных");
       } finally {
         btn.innerText = "Продолжить";
         btn.disabled = false;
